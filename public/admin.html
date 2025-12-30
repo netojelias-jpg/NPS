@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>NPS - Administração</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f3f4f6;
+      padding: 20px;
+    }
+    .header {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header h1 { font-size: 1.5rem; color: #111827; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav button {
+      padding: 8px 16px;
+      border: none;
+      background: #e5e7eb;
+      color: #374151;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .nav button.active { background: #2563eb; color: #fff; }
+    .nav button:hover { opacity: 0.8; }
+    .content {
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar h2 { font-size: 1.2rem; color: #111827; }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 4px 8px; font-size: 0.8rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+    tr:hover { background: #f9fafb; }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 { margin-bottom: 16px; }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+      color: #374151;
+      font-weight: 500;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background: #10b981;
+      color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: none;
+      z-index: 2000;
+    }
+    .toast.active { display: block; animation: slideIn 0.3s; }
+    .toast.error { background: #dc2626; }
+    @keyframes slideIn {
+      from { transform: translateX(400px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Administração NPS</h1>
+    <div class="nav">
+      <button onclick="window.location.href='/'">🏠 Voltar</button>
+      <button class="active" data-section="cargos">Cargos</button>
+      <button data-section="setores">Setores</button>
+      <button data-section="funcionarios">Funcionários</button>
+      <button data-section="canais">Canais</button>
+      <button data-section="relacionamentos">Relacionamentos</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Cargos -->
+    <div id="cargos" class="section active">
+      <div class="toolbar">
+        <h2>Cargos</h2>
+        <button class="btn" onclick="abrirModalCargo()">+ Novo Cargo</button>
+      </div>
+      <table id="tableCargos">
+        <thead><tr><th>ID</th><th>Nome</th><th>Nível</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Setores -->
+    <div id="setores" class="section">
+      <div class="toolbar">
+        <h2>Setores</h2>
+        <button class="btn" onclick="abrirModalSetor()">+ Novo Setor</button>
+      </div>
+      <table id="tableSetores">
+        <thead><tr><th>ID</th><th>Nome</th><th>Tipo</th><th>Estratégia</th><th>Cooldown</th><th>Ativo</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Funcionários -->
+    <div id="funcionarios" class="section">
+      <div class="toolbar">
+        <h2>Funcionários</h2>
+        <button class="btn" onclick="abrirModalFuncionario()">+ Novo Funcionário</button>
+      </div>
+      <table id="tableFuncionarios">
+        <thead><tr><th>ID</th><th>Nome</th><th>Matrícula</th><th>Cargo</th><th>Setor</th><th>Ativo</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Canais -->
+    <div id="canais" class="section">
+      <div class="toolbar">
+        <h2>Canais de Atendimento</h2>
+        <button class="btn" onclick="abrirModalCanal()">+ Novo Canal</button>
+      </div>
+      <table id="tableCanais">
+        <thead><tr><th>ID</th><th>Nome</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Relacionamentos -->
+    <div id="relacionamentos" class="section">
+      <div class="toolbar">
+        <h2>Relacionamentos Cargo-Setor</h2>
+        <button class="btn" onclick="abrirModalRelacionamento()">+ Novo Relacionamento</button>
+      </div>
+      <table id="tableRelacionamentos">
+        <thead><tr><th>ID</th><th>Cargo</th><th>Setor Origem</th><th>Setor Avaliado</th><th>Proximidade</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Cargo -->
+  <div id="modalCargo" class="modal">
+    <div class="modal-content">
+      <h3 id="modalCargoTitle">Novo Cargo</h3>
+      <form id="formCargo" onsubmit="salvarCargo(event)">
+        <input type="hidden" id="cargoId">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="cargoNome" required>
+        </div>
+        <div class="form-group">
+          <label>Nível</label>
+          <input type="text" id="cargoNivel">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="fecharModal('modalCargo')">Cancelar</button>
+          <button type="submit" class="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Setor -->
+  <div id="modalSetor" class="modal">
+    <div class="modal-content">
+      <h3 id="modalSetorTitle">Novo Setor</h3>
+      <form id="formSetor" onsubmit="salvarSetor(event)">
+        <input type="hidden" id="setorId">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="setorNome" required>
+        </div>
+        <div class="form-group">
+          <label>Tipo *</label>
+          <select id="setorTipo" required>
+            <option value="AGENCIA">Agência</option>
+            <option value="BACKOFFICE">Back Office</option>
+            <option value="CORPORATIVO">Corporativo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estratégia de Priorização *</label>
+          <select id="setorEstrategia" required>
+            <option value="ARVORE">Árvore</option>
+            <option value="CONTATOS">Contatos</option>
+            <option value="MISTO">Misto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cooldown (dias)</label>
+          <input type="number" id="setorCooldown" value="30" min="0">
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="setorAtivo" checked> Ativo</label>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="fecharModal('modalSetor')">Cancelar</button>
+          <button type="submit" class="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Funcionário -->
+  <div id="modalFuncionario" class="modal">
+    <div class="modal-content">
+      <h3 id="modalFuncionarioTitle">Novo Funcionário</h3>
+      <form id="formFuncionario" onsubmit="salvarFuncionario(event)">
+        <input type="hidden" id="funcionarioId">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="funcionarioNome" required>
+        </div>
+        <div class="form-group">
+          <label>Matrícula *</label>
+          <input type="text" id="funcionarioMatricula" required>
+        </div>
+        <div class="form-group">
+          <label>Cargo *</label>
+          <select id="funcionarioCargo" required></select>
+        </div>
+        <div class="form-group">
+          <label>Setor de Lotação *</label>
+          <select id="funcionarioSetor" required></select>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="funcionarioAtivo" checked> Ativo</label>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="fecharModal('modalFuncionario')">Cancelar</button>
+          <button type="submit" class="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Canal -->
+  <div id="modalCanal" class="modal">
+    <div class="modal-content">
+      <h3 id="modalCanalTitle">Novo Canal</h3>
+      <form id="formCanal" onsubmit="salvarCanal(event)">
+        <input type="hidden" id="canalId">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="canalNome" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="fecharModal('modalCanal')">Cancelar</button>
+          <button type="submit" class="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Relacionamento -->
+  <div id="modalRelacionamento" class="modal">
+    <div class="modal-content">
+      <h3 id="modalRelacionamentoTitle">Novo Relacionamento</h3>
+      <form id="formRelacionamento" onsubmit="salvarRelacionamento(event)">
+        <input type="hidden" id="relacionamentoId">
+        <div class="form-group">
+          <label>Cargo *</label>
+          <select id="relacionamentoCargo" required></select>
+        </div>
+        <div class="form-group">
+          <label>Setor Origem *</label>
+          <select id="relacionamentoSetorOrigem" required></select>
+        </div>
+        <div class="form-group">
+          <label>Setor Avaliado *</label>
+          <select id="relacionamentoSetorAvaliado" required></select>
+        </div>
+        <div class="form-group">
+          <label>Grau de Proximidade *</label>
+          <input type="number" step="0.01" id="relacionamentoProximidade" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="fecharModal('modalRelacionamento')">Cancelar</button>
+          <button type="submit" class="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

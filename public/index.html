@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>NPS - Geração de Rodadas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #f3f4f6;
+      }
+      .container {
+        max-width: 960px;
+        margin: 32px auto;
+        padding: 24px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.5rem;
+        color: #111827;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        color: #4b5563;
+        margin-bottom: 4px;
+      }
+      input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+        font-size: 0.9rem;
+      }
+      button {
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: none;
+        background: #2563eb;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+      button:hover {
+        background: #1d4ed8;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .log {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+        font-size: 0.8rem;
+        background: #0f172a;
+        color: #e5e7eb;
+        padding: 12px;
+        border-radius: 8px;
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .result {
+        margin-top: 16px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+        overflow: hidden;
+      }
+      .result h2 {
+        font-size: 1rem;
+        margin: 0;
+        padding: 12px;
+        background: #f9fafb;
+        border-bottom: 1px solid #d1d5db;
+      }
+      .result table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+      .result th,
+      .result td {
+        text-align: left;
+        padding: 8px 12px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .result th {
+        background: #f9fafb;
+        font-weight: 600;
+        color: #374151;
+      }
+      .result tr:hover {
+        background: #f9fafb;
+      }
+      .result .empty {
+        padding: 32px;
+        text-align: center;
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Geração de Rodadas de Avaliação (NPS)</h1>
+      <p style="margin-bottom: 16px;"><a href="/admin.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">⚙️ Administração</a></p>
+      <div class="grid">
+        <div>
+          <label for="campanhaSelect">Campanha</label>
+          <select id="campanhaSelect"></select>
+        </div>
+        <div>
+          <label for="rodadaSelect">Rodada (para consulta)</label>
+          <select id="rodadaSelect"></select>
+        </div>
+        <div>
+          <label for="dataRef">Data de referência</label>
+          <input id="dataRef" type="date" />
+        </div>
+        <div>
+          <label for="k">Convites por funcionário (k)</label>
+          <input id="k" type="number" min="1" value="2" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnNovaCampanha">Criar nova campanha</button>
+        <button id="btnGerar">Gerar nova rodada</button>
+        <button id="btnPorSetor">Ver por setor</button>
+        <button id="btnPorFuncionario">Ver por funcionário</button>
+      </div>
+      <div id="resultArea"></div>
+      <div class="log" id="log"></div>
+    </div>
+    <script>
+      function log(msg) {
+        const el = document.getElementById('log');
+        const time = new Date().toLocaleTimeString();
+        el.textContent = `[${time}] ${msg}\n` + el.textContent;
+      }
+
+      async function carregarCampanhas() {
+        try {
+          const res = await fetch('/campanhas');
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`HTTP ${res.status} - ${text.slice(0, 120)}...`);
+          }
+          const campanhas = await res.json();
+          const select = document.getElementById('campanhaSelect');
+          select.innerHTML = '';
+          for (const c of campanhas) {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = `${c.id} - ${c.nome}`;
+            select.appendChild(opt);
+          }
+          if (campanhas.length > 0) {
+            select.value = campanhas[0].id;
+            await carregarRodadas(campanhas[0].id);
+          }
+        } catch (e) {
+          log(`Erro ao carregar campanhas: ${e.message || e}`);
+        }
+      }
+
+      async function carregarRodadas(campanhaId) {
+        try {
+          const res = await fetch(`/campanhas/${campanhaId}/rodadas`);
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`HTTP ${res.status} - ${text.slice(0, 120)}...`);
+          }
+          const rodadas = await res.json();
+          const select = document.getElementById('rodadaSelect');
+          select.innerHTML = '';
+          for (const r of rodadas) {
+            const opt = document.createElement('option');
+            opt.value = r.id;
+            opt.textContent = `Rodada ${r.numero_rodada} - ${r.data_referencia} (${r.total_convites} convites)`;
+            select.appendChild(opt);
+          }
+        } catch (e) {
+          log(`Erro ao carregar rodadas: ${e.message || e}`);
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const hoje = new Date().toISOString().slice(0, 10);
+        document.getElementById('dataRef').value = hoje;
+
+        carregarCampanhas();
+
+        document.getElementById('campanhaSelect').addEventListener('change', async (e) => {
+          const campanhaId = e.target.value;
+          if (campanhaId) {
+            await carregarRodadas(campanhaId);
+          }
+        });
+
+        document.getElementById('btnNovaCampanha').addEventListener('click', async () => {
+          try {
+            log('Criando nova campanha automaticamente...');
+            const res = await fetch('/campanhas', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({}),
+            });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              log(`Erro ao criar campanha: ${body.message || res.statusText}`);
+            } else {
+              log(`Campanha criada: ${JSON.stringify(body, null, 2)}`);
+              await carregarCampanhas();
+            }
+          } catch (e) {
+            log(`Falha ao criar campanha: ${e.message || e}`);
+          }
+        });
+
+        document.getElementById('btnGerar').addEventListener('click', async () => {
+          const campanhaId = Number(document.getElementById('campanhaSelect').value || '0');
+          const dataReferencia = document.getElementById('dataRef').value || hoje;
+          const k = Number(document.getElementById('k').value || '2');
+
+          if (!campanhaId || campanhaId <= 0) {
+            alert('Informe um ID de campanha válido.');
+            return;
+          }
+
+          try {
+            log(`Enviando geração de rodada para campanha ${campanhaId} (k=${k})...`);
+            const res = await fetch(`/campanhas/${campanhaId}/rodadas`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ dataReferencia, k }),
+            });
+
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              log(`Erro: ${body.message || res.statusText}`);
+            } else {
+              log(`Rodada criada: ${JSON.stringify(body, null, 2)}`);
+            }
+          } catch (e) {
+            log(`Falha na requisição: ${e.message || e}`);
+          }
+        });
+
+        document.getElementById('btnPorSetor').addEventListener('click', async () => {
+          const rodadaId = Number(document.getElementById('rodadaSelect').value || '0');
+          if (!rodadaId) {
+            alert('Selecione uma rodada.');
+            return;
+          }
+          try {
+            log(`Buscando visão por setor para rodada ${rodadaId}...`);
+            const res = await fetch(`/rodadas/${rodadaId}/por-setor`);
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              log(`Erro: ${body.message || res.statusText}`);
+            } else {
+              log(`Visão por setor carregada.`);
+              renderPorSetor(body);
+            }
+          } catch (e) {
+            log(`Falha ao buscar por setor: ${e.message || e}`);
+          }
+        });
+
+        document.getElementById('btnPorFuncionario').addEventListener('click', async () => {
+          const rodadaId = Number(document.getElementById('rodadaSelect').value || '0');
+          if (!rodadaId) {
+            alert('Selecione uma rodada.');
+            return;
+          }
+          try {
+            log(`Buscando visão por funcionário para rodada ${rodadaId}...`);
+            const res = await fetch(`/rodadas/${rodadaId}/por-funcionario`);
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              log(`Erro: ${body.message || res.statusText}`);
+            } else {
+              log(`Visão por funcionário carregada.`);
+              renderPorFuncionario(body);
+            }
+          } catch (e) {
+            log(`Falha ao buscar por funcionário: ${e.message || e}`);
+          }
+        });
+
+        function renderPorSetor(data) {
+          const area = document.getElementById('resultArea');
+          if (!data || data.length === 0) {
+            area.innerHTML = '<div class="result"><div class="empty">Nenhum dado disponível.</div></div>';
+            return;
+          }
+
+          let html = '<div class="result"><h2>Avaliadores por Setor</h2>';
+          for (const setor of data) {
+            html += `<table><thead><tr><th colspan="4">${setor.setorNome}</th></tr><tr><th>Funcionário</th><th>Status</th><th>Nota</th><th>Data Resposta</th></tr></thead><tbody>`;
+            if (setor.avaliadores.length === 0) {
+              html += '<tr><td colspan="4" style="text-align:center;color:#9ca3af;">Nenhum avaliador</td></tr>';
+            } else {
+              for (const av of setor.avaliadores) {
+                html += `<tr><td>${av.funcionarioNome}</td><td>${av.status}</td><td>${av.nota || '-'}</td><td>${av.dataResposta || '-'}</td></tr>`;
+              }
+            }
+            html += '</tbody></table>';
+          }
+          html += '</div>';
+          area.innerHTML = html;
+        }
+
+        function renderPorFuncionario(data) {
+          const area = document.getElementById('resultArea');
+          if (!data || data.length === 0) {
+            area.innerHTML = '<div class="result"><div class="empty">Nenhum dado disponível.</div></div>';
+            return;
+          }
+
+          let html = '<div class="result"><h2>Setores por Funcionário</h2>';
+          for (const func of data) {
+            html += `<table><thead><tr><th colspan="4">${func.funcionarioNome}</th></tr><tr><th>Setor</th><th>Status</th><th>Nota</th><th>Data Resposta</th></tr></thead><tbody>`;
+            if (func.setores.length === 0) {
+              html += '<tr><td colspan="4" style="text-align:center;color:#9ca3af;">Nenhum setor avaliado</td></tr>';
+            } else {
+              for (const st of func.setores) {
+                html += `<tr><td>${st.setorNome}</td><td>${st.status}</td><td>${st.nota || '-'}</td><td>${st.dataResposta || '-'}</td></tr>`;
+              }
+            }
+            html += '</tbody></table>';
+          }
+          html += '</div>';
+          area.innerHTML = html;
+        }
+      });
+    </script>
+  </body>
+</html>
